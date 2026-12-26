@@ -1,2 +1,4 @@
 User-agent: *
-Disallow:
+Disallow: /jobVacancy/*/preview
+
+Sitemap: https://career.tau.edu.ng/sitemap.xml

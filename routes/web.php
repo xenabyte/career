@@ -1,22 +1,28 @@
 <?php
 
+use App\Http\Controllers\WelcomeController;
 use Illuminate\Support\Facades\Route;
 
 /*
 |--------------------------------------------------------------------------
 | Web Routes
 |--------------------------------------------------------------------------
-|
-| Here is where you can register web routes for your application. These
-| routes are loaded by the RouteServiceProvider and all of them will
-| be assigned to the "web" middleware group. Make something great!
-|
 */
 
-Route::get('/', function () {
-    return view('welcome');
-});
+Route::get('/', [WelcomeController::class, 'welcome'])
+    ->middleware('throttle:career-pages')
+    ->name('welcome');
 
-Route::get('/', [App\Http\Controllers\WelcomeController::class, 'welcome'])->name('welcome');
-Route::get('/jobVacancy/{slug}', [App\Http\Controllers\WelcomeController::class, 'jobVacancy'])->name('jobVacancy');
+Route::get('/jobVacancy/{slug}', [WelcomeController::class, 'jobVacancy'])
+    ->where('slug', '[A-Za-z0-9\-_]+')
+    ->middleware('throttle:career-pages')
+    ->name('jobVacancy');
 
+Route::get('/jobVacancy/{slug}/preview', [WelcomeController::class, 'preview'])
+    ->where('slug', '[A-Za-z0-9\-_]+')
+    ->middleware('throttle:career-preview')
+    ->name('jobVacancy.preview');
+
+Route::get('/sitemap.xml', [WelcomeController::class, 'sitemap'])
+    ->middleware('throttle:career-sitemap')
+    ->name('sitemap');

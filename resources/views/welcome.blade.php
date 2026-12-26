@@ -1,662 +1,279 @@
-<!DOCTYPE html>
-<html lang="en" data-layout="vertical" data-topbar="light" data-sidebar="dark" data-sidebar-size="lg" data-sidebar-image="none" data-preloader="disable">
-<head>
+@extends('layouts.app')
 
-    <meta charset="utf-8" />
-    <title>Career | {{ env('APP_NAME') }}</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta content="{{ env('APP_DESCRIPTION') }}" name="description" />
-    <meta content="Oladipo Damilare(KoderiaNG)" name="author" />
-    <!-- App favicon -->
-    <link rel="shortcut icon" href="{{asset('favicon.png')}}">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+@section('title', 'Careers | ' . config('app.name'))
+@section('meta_description', config('career.description'))
 
+@section('content')
+    @php
+        $portalUrl = config('career.portal_url');
+    @endphp
 
-    <!--Swiper slider css-->
-    <link href="{{ asset('assets/libs/swiper/swiper-bundle.min.css') }}" rel="stylesheet" type="text/css" />
+    <!-- Hero -->
+    <section class="cp-hero" id="hero">
+        <div class="container">
+            <div class="row justify-content-center text-center">
+                <div class="col-lg-10 col-xl-9">
+                    <span class="cp-hero-badge mb-3">
+                        <i class="ri-sparkling-2-line text-info"></i>
+                        @if($stats['open'] > 0)
+                            {{ $stats['open'] }} Open {{ \Illuminate\Support\Str::plural('Opportunity', $stats['open']) }} Accepting Applications
+                        @else
+                            {{ $stats['total'] }} Posted {{ \Illuminate\Support\Str::plural('Opportunity', $stats['total']) }} at {{ config('career.school_name') }}
+                        @endif
+                    </span>
 
-    <!-- Layout config Js -->
-    <script src="{{ asset('assets/js/layout.js') }}"></script>
-    <!-- Bootstrap Css -->
-    <link href="{{ asset('assets/css/bootstrap.min.css') }}" rel="stylesheet" type="text/css" />
-    <!-- Icons Css -->
-    <link href="{{ asset('assets/css/icons.min.css') }}" rel="stylesheet" type="text/css" />
-    <!-- App Css-->
-    <link href="{{ asset('assets/css/app.min.css') }}" rel="stylesheet" type="text/css" />
-    <!-- custom Css-->
-    <link href="{{ asset('assets/css/custom.min.css') }}" rel="stylesheet" type="text/css" />
+                    <h1 class="display-5 cp-hero-title mb-3">
+                        Build Your Career at Thomas Adewumi University
+                    </h1>
+                    <p class="lead text-white-50 mx-auto mb-4" style="max-width: 680px;">
+                        Explore academic, administrative, work-study, and SIWES opportunities connected directly to our official HR recruitment portal.
+                    </p>
 
+                    <!-- Unified Search Bar -->
+                    <form action="{{ route('welcome') }}#findJob" method="GET" class="cp-search-bar text-start mx-auto mb-4" style="max-width: 820px;">
+                        <div class="row g-0 align-items-center">
+                            <div class="col-md-5">
+                                <div class="d-flex align-items-center ps-3">
+                                    <i class="ri-search-2-line text-muted fs-18"></i>
+                                    <input
+                                        type="search"
+                                        name="q"
+                                        value="{{ $search }}"
+                                        class="form-control"
+                                        placeholder="Search role, department, or keyword..."
+                                        aria-label="Search vacancies"
+                                    >
+                                </div>
+                            </div>
+                            <div class="col-md-4 cp-search-divider">
+                                <select class="form-select" name="type" aria-label="Filter by opportunity type">
+                                    <option value="">All Categories</option>
+                                    @foreach($vacancyTypes as $value => $label)
+                                        <option value="{{ $value }}" @selected($selectedType === $value)>{{ $label }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="col-md-3 p-1">
+                                <button class="btn btn-primary w-100 py-2 fw-semibold" style="border-radius: 11px;" type="submit">
+                                    Search Roles
+                                </button>
+                            </div>
+                        </div>
+                    </form>
 
-</head>
+                    <!-- Quick Interactive Metric Pills -->
+                    <div class="row g-2 g-md-3 justify-content-center mx-auto" style="max-width: 820px;">
+                        <div class="col-6 col-md-3">
+                            <a href="{{ route('welcome') }}#findJob" class="cp-stat-pill">
+                                <i class="ri-briefcase-4-line fs-22 text-info"></i>
+                                <div class="text-start">
+                                    <div class="cp-stat-value">{{ $stats['total'] }}</div>
+                                    <div class="cp-stat-label">Posted Roles</div>
+                                </div>
+                            </a>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <a href="{{ route('welcome', ['open_only' => 1]) }}#findJob" class="cp-stat-pill">
+                                <i class="ri-checkbox-circle-line fs-22 text-success"></i>
+                                <div class="text-start">
+                                    <div class="cp-stat-value">{{ $stats['open'] }}</div>
+                                    <div class="cp-stat-label">Open Now</div>
+                                </div>
+                            </a>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <a href="{{ route('welcome', ['type' => \App\Models\JobVacancy::TYPE_JOB]) }}#findJob" class="cp-stat-pill">
+                                <i class="ri-building-2-line fs-22 text-warning"></i>
+                                <div class="text-start">
+                                    <div class="cp-stat-value">{{ $stats['jobs'] }}</div>
+                                    <div class="cp-stat-label">Staff Jobs</div>
+                                </div>
+                            </a>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <a href="{{ route('welcome', ['type' => \App\Models\JobVacancy::TYPE_WORKSTUDY]) }}#findJob" class="cp-stat-pill">
+                                <i class="ri-graduation-cap-line fs-22 text-info"></i>
+                                <div class="text-start">
+                                    <div class="cp-stat-value">{{ $stats['work_study'] }}</div>
+                                    <div class="cp-stat-label">Work Study</div>
+                                </div>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
 
-<body data-bs-spy="scroll" data-bs-target="#navbar-example">
+    <!-- Vacancies Grid -->
+    <section class="cp-section" id="findJob">
+        <div class="container">
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3 mb-4">
+                <div>
+                    <span class="text-uppercase fw-bold text-primary small">Explore Openings</span>
+                    <h2 class="cp-section-title mb-1 mt-1">Career Opportunities</h2>
+                    <p class="text-muted mb-0">Open positions appear first. Click any card for full details or quick preview.</p>
+                </div>
 
-   
+                <!-- Sort Selector -->
+                <form action="{{ route('welcome') }}#findJob" method="GET" class="d-flex align-items-center gap-2">
+                    @if($search !== '')
+                        <input type="hidden" name="q" value="{{ $search }}">
+                    @endif
+                    @if($selectedType !== '')
+                        <input type="hidden" name="type" value="{{ $selectedType }}">
+                    @endif
+                    @if($onlyOpen)
+                        <input type="hidden" name="open_only" value="1">
+                    @endif
+                    <label for="sortVacancies" class="small text-muted fw-semibold text-nowrap mb-0">Sort by:</label>
+                    <select id="sortVacancies" name="sort" class="form-select form-select-sm" style="width: auto;" onchange="this.form.submit()">
+                        <option value="recommended" @selected($sort === 'recommended')>Open First</option>
+                        <option value="deadline" @selected($sort === 'deadline')>Closing Soon</option>
+                        <option value="newest" @selected($sort === 'newest')>Newest Posted</option>
+                    </select>
+                </form>
+            </div>
 
-    <div class="layout-wrapper landing">
-        <!-- Begin page -->
-        <nav class="navbar navbar-expand-lg bg-primary navbar-landing fixed-top job-navbar" id="navbar">
-            <div class="container-fluid custom-container">
-                <a class="navbar-brand" href="{{ env('APP_URL') }}"">
-                    <a class="navbar-brand" href="{{ env('APP_URL') }}">
-                        <img src="{{ asset(env('APP_LOGO')) }}" class="card-logo card-logo-dark" alt="logo dark" height="50">
-                        <img src="{{ asset(env('APP_LOGO')) }}" class="card-logo card-logo-light" alt="logo light" height="50">
+            <!-- Filter Bar -->
+            <div class="cp-filter-bar d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
+                <div class="d-flex flex-wrap gap-2">
+                    <a href="{{ route('welcome', array_filter(['q' => $search, 'sort' => $sort !== 'recommended' ? $sort : null])) }}#findJob"
+                       class="cp-filter-pill {{ ($selectedType === '' && !$onlyOpen) ? 'is-active' : '' }}">
+                        All Posted <span class="opacity-75">({{ $stats['total'] }})</span>
                     </a>
-                </a>
-                <button class="navbar-toggler py-0 fs-20 text-body" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
-                    <i class="mdi mdi-menu"></i>
-                </button>
-
-                <div class="collapse navbar-collapse" id="navbarSupportedContent">
-                    <ul class="navbar-nav mx-auto mt-2 mt-lg-0" id="navbar-example">
-                        <li class="nav-item">
-                            <a class="nav-link text-light fs-14 active" href="#hero">Home</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-light fs-14" href="#process">Process</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-light fs-14" href="#findJob">Find Jobs</a>
-                        </li>
-                        </li>
-                    </ul>
-
-                    <div class="">
-                        <a href="{{ env('PORTAL_URL').'/career' }}" class="btn btn-info">Register as Job seekers</a>
-                        <a href="{{ env('PORTAL_URL').'/student' }}" class="btn btn-success">Register for Work study</a>
-                    </div>
+                    <a href="{{ route('welcome', array_filter(['q' => $search, 'type' => $selectedType, 'open_only' => $onlyOpen ? null : 1, 'sort' => $sort !== 'recommended' ? $sort : null])) }}#findJob"
+                       class="cp-filter-pill {{ $onlyOpen ? 'is-active' : '' }}">
+                        <i class="ri-checkbox-circle-line"></i> Open Only <span class="opacity-75">({{ $stats['open'] }})</span>
+                    </a>
+                    <a href="{{ route('welcome', array_filter(['q' => $search, 'type' => \App\Models\JobVacancy::TYPE_JOB, 'open_only' => $onlyOpen ? 1 : null, 'sort' => $sort !== 'recommended' ? $sort : null])) }}#findJob"
+                       class="cp-filter-pill {{ $selectedType === \App\Models\JobVacancy::TYPE_JOB ? 'is-active' : '' }}">
+                        Staff / Full-Time <span class="opacity-75">({{ $stats['jobs'] }})</span>
+                    </a>
+                    <a href="{{ route('welcome', array_filter(['q' => $search, 'type' => \App\Models\JobVacancy::TYPE_WORKSTUDY, 'open_only' => $onlyOpen ? 1 : null, 'sort' => $sort !== 'recommended' ? $sort : null])) }}#findJob"
+                       class="cp-filter-pill {{ $selectedType === \App\Models\JobVacancy::TYPE_WORKSTUDY ? 'is-active' : '' }}">
+                        Work Study <span class="opacity-75">({{ $stats['work_study'] }})</span>
+                    </a>
+                    <a href="{{ route('welcome', array_filter(['q' => $search, 'type' => \App\Models\JobVacancy::TYPE_JOB_SIWES, 'open_only' => $onlyOpen ? 1 : null, 'sort' => $sort !== 'recommended' ? $sort : null])) }}#findJob"
+                       class="cp-filter-pill {{ $selectedType === \App\Models\JobVacancy::TYPE_JOB_SIWES ? 'is-active' : '' }}">
+                        SIWES <span class="opacity-75">({{ $stats['siwes'] }})</span>
+                    </a>
                 </div>
 
+                @if($search !== '' || $selectedType !== '' || $onlyOpen)
+                    <a href="{{ route('welcome') }}#findJob" class="btn btn-light btn-sm fw-semibold">
+                        <i class="ri-close-line align-middle"></i> Reset
+                    </a>
+                @endif
             </div>
-        </nav>
-        <!-- end navbar -->
-        <div class="bg-overlay bg-overlay-pattern"></div>
-        <!-- end navbar -->
 
-        
+            @if($search !== '' || $selectedType !== '' || $onlyOpen)
+                <p class="small text-muted mb-3">
+                    Showing <strong>{{ $jobVacancies->total() }}</strong> {{ \Illuminate\Support\Str::plural('result', $jobVacancies->total()) }}
+                    @if($onlyOpen) <strong>(Open Only)</strong> @endif
+                    @if($search !== '') for <strong>"{{ $search }}"</strong> @endif
+                    @if($selectedType !== '') in <strong>{{ $selectedType }}</strong> @endif
+                </p>
+            @endif
 
-        <!-- start hero section -->
-        <section class="section job-hero-section bg-light pb-5" id="hero">
-            <div class="container">
-                <div class="row justify-content-between align-items-center">
-                    <div class="col-lg-6">
-                        <div>
-                            <h4 class="display-6 fw-semibold text-capitalize mb-3 lh-base">Find your next job or kickstart your career with work-study opportunities here</h4>
-                            <p class="lead text-muted lh-base mb-4">Explore exciting job openings for professionals and discover work-study programs designed to help students gain valuable experience while pursuing their education. Build your dream career at {{ env('SCHOOL_NAME') }} today!</p>
-                            <form action="#" class="job-panel-filter">
-                                <div class="row g-md-0 g-2">
-                                    <div class="col-md-6">
-                                        <div>
-                                            <input type="search" id="job-title" class="form-control filter-input-box" placeholder="Job">
-                                        </div>
-                                    </div>
-                                    <!--end col-->
-                                    <div class="col-md-3">
-                                        <div>
-                                            <select class="form-control" data-choices>
-                                                <option value="">Select job type</option>
-                                                <option value="Job Vacancy">Full Time</option>
-                                                <option value="Work Study">Work Study</option>
-                                                <option value="SIWES">SIWES</option>
-                                            </select>
-                                        </div>
-                                    </div>
-                                    <!--end col-->
-                                    <div class="col-md-3">
-                                        <div class="h-100">
-                                            <button class="btn btn-primary submit-btn w-100 h-100" type="submit"><i class="ri-search-2-line align-bottom me-1"></i> Find Job</button>
-                                        </div>
-                                    </div>
-                                    <!--end col-->
-                                </div>
-                                <!--end row-->
-                            </form>
-                        </div>
-                    </div>
-                    <!--end col-->
-                    <div class="col-lg-4">
-                        <div class="position-relative home-img text-center mt-5 mt-lg-0">
-                            <div class="card p-3 rounded shadow-lg inquiry-box">
-                                <div class="d-flex align-items-center">
-                                    <div class="avatar-sm flex-shrink-0 me-3">
-                                        <div class="avatar-title bg-warning-subtle text-warning rounded fs-18">
-                                            <i class="ri-mail-send-line"></i>
-                                        </div>
-                                    </div>
-                                    <h5 class="fs-15 lh-base mb-0">Work Inquiry from {{ env('APP_NAME') }}</h5>
-                                </div>
-                            </div>
-
-                            <div class="card p-3 rounded shadow-lg application-box">
-                                <h5 class="fs-15 lh-base mb-3">Job Vacancy</h5>
-                                <div class="avatar-group">
-                                    <a href="javascript: void(0);" class="avatar-group-item" data-bs-toggle="tooltip" data-bs-trigger="hover" data-bs-placement="top" title="Brent Gonzalez">
-                                        <div class="avatar-xs">
-                                            <img src="{{ asset('assets/images/users/avatar-3.jpg') }}" alt="" class="rounded-circle img-fluid">
-                                        </div>
-                                    </a>
-                                    <a href="javascript: void(0);" class="avatar-group-item" data-bs-toggle="tooltip" data-bs-trigger="hover" data-bs-placement="top" title="Ellen Smith">
-                                        <div class="avatar-xs">
-                                            <div class="avatar-title rounded-circle bg-danger">
-                                                S
-                                            </div>
-                                        </div>
-                                    </a>
-                                    <a href="javascript: void(0);" class="avatar-group-item" data-bs-toggle="tooltip" data-bs-trigger="hover" data-bs-placement="top" title="Ellen Smith">
-                                        <div class="avatar-xs">
-                                            <img src="{{ asset('assets/images/users/avatar-10.jpg') }}" alt="" class="rounded-circle img-fluid">
-                                        </div>
-                                    </a>
-                                    <a href="javascript: void(0);" class="avatar-group-item" data-bs-toggle="tooltip" data-bs-trigger="hover" data-bs-placement="top">
-                                        <div class="avatar-xs">
-                                            <div class="avatar-title rounded-circle bg-success">
-                                                Z
-                                            </div>
-                                        </div>
-                                    </a>
-                                    <a href="javascript: void(0);" class="avatar-group-item" data-bs-toggle="tooltip" data-bs-trigger="hover" data-bs-placement="top" title="Brent Gonzalez">
-                                        <div class="avatar-xs">
-                                            <img src="{{ asset('assets/images/users/avatar-9.jpg') }}" alt="" class="rounded-circle img-fluid">
-                                        </div>
-                                    </a>
-                                    <a href="javascript: void(0);" class="avatar-group-item" data-bs-toggle="tooltip" data-bs-trigger="hover" data-bs-placement="top" title="More Appliances">
-                                        <div class="avatar-xs">
-                                            <div class="avatar-title fs-13 rounded-circle bg-light border-dashed border text-primary">
-                                                2k+
-                                            </div>
-                                        </div>
-                                    </a>
-                                </div>
-                            </div>
-                            <img src="assets/images/job-profile2.png" alt="" class="user-img">
-
-                            <div class="circle-effect">
-                                <div class="circle"></div>
-                                <div class="circle2"></div>
-                                <div class="circle3"></div>
-                                <div class="circle4"></div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <!-- end row -->
-            </div>
-            <!-- end container -->
-        </section>
-        <!-- end hero section -->
-
-        <section class="section" id="process">
-            <div class="container">
-                <div class="row justify-content-center">
-                    <div class="col-lg-8">
-                        <div class="text-center mb-5">
-                            <h1 class="mb-3 ff-secondary fw-semibold lh-base">How to Apply for <span class="text-primary">Work-Study </span> or Job Opportunities Quickly and Easily</h1>
-                            <p class="text-muted">Applying for a work-study position or a professional job at {{ env('SCHOOL_NAME') }} is simple and straightforward. Just follow a few easy steps to submit your application, whether you're looking to build experience as a student or advance your career as a professional. Get started today and take the next step toward your future!</p>
-                        </div>
-                    </div>
-                    <!-- end col -->
-                </div>
-                <!--end row-->
-                <div class="row">
-                    <div class="col-lg-6 col-md-6">
-                        <div class="card shadow-lg">
-                            <div class="card-body p-4">
-                                <h1 class="fw-bold display-5 ff-secondary mb-4 text-success position-relative">
-                                    <div class="job-icon-effect"></div>
-                                    <span>1</span>
-                                </h1>
-                                <h6 class="fs-17 mb-2">Register Account</h6>
-                                <p class="text-muted mb-0 fs-15">If you're applying for a work-study position, you must be a current student at {{ env('SCHOOL_NAME') }}. For job applicants, you will need to register through our career portal to begin the application process.</p>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-lg-6 col-md-6">
-                        <div class="card shadow-lg">
-                            <div class="card-body p-4">
-                                <h1 class="fw-bold display-5 ff-secondary mb-4 text-success position-relative">
-                                    <div class="job-icon-effect"></div>
-                                    <span>2</span>
-                                </h1>
-                                <h6 class="fs-17 mb-2">Create Resume</h6>
-                                <p class="text-muted mb-0 fs-15">For work-study applicants, you must maintain a good CGPA to be eligible. Job applicants will need to fill in their details, including education and professional background, and upload a comprehensive CV through the career portal.</p>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-lg-6 col-md-6">
-                        <div class="card shadow-lg">
-                            <div class="card-body p-4">
-                                <h1 class="fw-bold display-5 ff-secondary mb-4 text-success position-relative">
-                                    <div class="job-icon-effect"></div>
-                                    <span>3</span>
-                                </h1>
-
-                                <h6 class="fs-17 mb-2">Find Job</h6>
-                                <p class="text-muted mb-0 fs-15">Both work-study applicants and job seekers can explore all available positions on the job vacancy page. Simply visit the respective portal to view and apply for open roles that match your qualifications and interests.</p>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-lg-6 col-md-6">
-                        <div class="card shadow-lg">
-                            <div class="card-body p-4">
-                                <h1 class="fw-bold display-5 ff-secondary mb-4 text-success position-relative">
-                                    <div class="job-icon-effect"></div>
-                                    <span>4</span>
-                                </h1>
-                                <h6 class="fs-17 mb-2">Apply Job</h6>
-                                <p class="text-muted mb-0 fs-15">Both work-study applicants and job seekers can easily apply for available positions by viewing the vacancy listings and submitting an application through the portal. Once applied, simply wait for an interview invitation from the university.</p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <!--end container-->
-        </section>
-
-        <!-- start features -->
-        <section class="section">
-            <div class="container">
-                <div class="row align-items-center justify-content-lg-between justify-content-center gy-4">
-                    <div class="col-lg-5 col-sm-7">
-                        <div class="about-img-section mb-5 mb-lg-0 text-center">
-                            <div class="card rounded shadow-lg inquiry-box d-none d-lg-block">
-                                <div class="card-body d-flex align-items-center">
-                                    <div class="avatar-sm flex-shrink-0 me-3">
-                                        <div class="avatar-title bg-secondary-subtle text-secondary rounded-circle fs-18">
-                                            <i class="ri-briefcase-2-line"></i>
-                                        </div>
-                                    </div>
-                                    <h5 class="fs-15 lh-base mb-0">Explore Over <span class="text-secondary fw-semibold">1,000+</span> Career Opportunities</h5>
-                                </div>
-                            </div>
-        
-                            
-                            <img src="{{ asset('assets/images/about.png') }}" alt="" class="img-fluid mx-auto rounded-3" />
-                        </div>
-                    </div>
-                    <div class="col-lg-6">
-                        <div class="text-muted">
-                            <h1 class="mb-3 lh-base fw-semibold">Find Your <span class="text-primary">Ideal Job</span> or <span class="text-primary">Work Study</span> Opportunity</h1>
-                            <p class="ff-secondary fs-16 mb-2">Discover the perfect job or work study program that aligns with your career goals. <b>Our platform offers a range of opportunities</b> across various industries to help you advance your career or gain valuable experience while studying.</p>
-                            <p class="ff-secondary fs-16">Browse through detailed job listings and work study options. Connect with top employers and educational institutions to find the best fit for your skills and aspirations.</p>
-        
-                            <div class="vstack gap-2 mb-4 pb-1">
-                                <div class="d-flex align-items-center">
-                                    <div class="flex-shrink-0 me-2">
-                                        <div class="avatar-xs icon-effect">
-                                            <div class="avatar-title bg-transparent text-success rounded-circle h2">
-                                                <i class="ri-check-fill"></i>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="flex-grow-1">
-                                        <p class="mb-0">Comprehensive Listings</p>
-                                    </div>
-                                </div>
-                                <div class="d-flex align-items-center">
-                                    <div class="flex-shrink-0 me-2">
-                                        <div class="avatar-xs icon-effect">
-                                            <div class="avatar-title bg-transparent text-success rounded-circle h2">
-                                                <i class="ri-check-fill"></i>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="flex-grow-1">
-                                        <p class="mb-0">Up-to-Date Opportunities</p>
-                                    </div>
-                                </div>
-                                <div class="d-flex align-items-center">
-                                    <div class="flex-shrink-0 me-2">
-                                        <div class="avatar-xs icon-effect">
-                                            <div class="avatar-title bg-transparent text-success rounded-circle h2">
-                                                <i class="ri-check-fill"></i>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="flex-grow-1">
-                                        <p class="mb-0">Tailored for Your Goals</p>
-                                    </div>
-                                </div>
-                            </div>
-        
-                            <div>
-                                <a href="#findJob" class="btn btn-primary">Start Your Search <i class="ri-arrow-right-line align-bottom ms-1"></i></a>
-                            </div>
-                        </div>
-                    </div>
-                    <!-- end col -->
-                </div>
-                <!-- end row -->
-            </div>
-            <!-- end container -->
-        </section>
-        
-        <!-- end features -->
-
-        <!-- start cta -->
-        <section class="py-5 bg-info position-relative">
-            <div class="bg-overlay bg-overlay-pattern opacity-50"></div>
-            <div class="container">
-                <div class="row align-items-center gy-4">
-                    <div class="col-sm">
-                        <div>
-                            <h4 class="text-white mb-2">Ready to Started?</h4>
-                            <p class="text-white-50 mb-0">Create new account and refer your friend</p>
-                        </div>
-                    </div>
-                    <!-- end col -->
-                    <div class="col-sm-auto">
-                        <div>
-                            <a href="{{ env('PORTAL_URL').'/jobVacancy/register' }}" class="btn bg-gradient btn-danger">Create Free Account</a>
-                        </div>
-                    </div>
-                    <!-- end col -->
-                </div>
-                <!-- end row -->
-            </div>
-            <!-- end container -->
-        </section>
-        <!-- end cta -->
-
-        <section class="section" id="findJob">
-            <div class="container">
-                <div class="row justify-content-center">
-                    <div class="col-lg-7">
-                        <div class="text-center mb-5">
-                            <h1 class="mb-3 ff-secondary fw-semibold text-capitalize lh-base">Find Your <span class="text-primary">Opportunity</span> and Start Building Your Future.</h1>
-                            <p class="text-muted">Post a job to tell us about your project. We'll quickly match you with the right freelancers.</p>
-                        </div>
-                    </div>
-                    <!-- end col -->
-                </div>
-                <!-- end row -->
-
-                <style>
-                    .same-height {
-                        display: flex;
-                        flex-direction: column;
-                        justify-content: space-between;
-                        height: 100%;
-                    }
-                
-                    .same-height-body {
-                        flex: 1;
-                    }
-                </style>
-
-                <div class="row">
+            @if($jobVacancies->count() > 0)
+                <div class="row g-4">
                     @foreach($jobVacancies as $jobVacancy)
-                        <div class="col-lg-4 mb-3">
-                            <div class="card same-height shadow-lg">
-                                <img class="card-img-top img-fluid" src="{{ env('PORTAL_URL').'/'. $jobVacancy->image }}" alt="{{ $jobVacancy->title }}">
-                                <div class="card-body same-height-body">
-                                    <a href="{{ env('APP_URL').'/jobVacancy/'.$jobVacancy->slug}}"><h4 class="card-title mb-2">{{ $jobVacancy->title }}</h4></a>
-                                    <ul class="list-inline text-muted mb-3">
-                                        <li class="list-inline-item">
-                                            <i class="ri-building-line align-bottom me-1"></i> {{ $jobVacancy->type }}
-                                        </li>
-                                    </ul>
-                                    <p class="card-text">{!! \Str::limit(strip_tags($jobVacancy->description), 250) !!}</p>
-                                    
-                                    <hr>
-                                    <div class="text-end">
-                                        <a href="{{ env('APP_URL').'/jobVacancy/'.$jobVacancy->slug}}" class="btn btn-primary">Job Details</a>
-                                        <button type="button" class="btn bg-primary btn-ghost-light btn-icon custom-toggle" data-bs-toggle="modal" data-bs-target="#jobVacancyModal{{ $jobVacancy->id }}">
-                                            <span class="icon-on"><i class="ri-eye-line"></i></span>
-                                            <span class="icon-off"><i class="ri-eye-off-line"></i></span>
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>   
+                        @include('partials.vacancy-card', ['vacancy' => $jobVacancy])
                     @endforeach
+                </div>
 
-                    
+                @if($jobVacancies->hasPages())
+                    <div class="d-flex justify-content-center mt-5">
+                        {{ $jobVacancies->fragment('findJob')->links() }}
+                    </div>
+                @endif
+            @else
+                <div class="cp-detail-card text-center py-5 px-4">
+                    <div class="d-inline-flex align-items-center justify-content-center rounded-circle mb-3" style="width: 64px; height: 64px; background: var(--cp-primary-soft); color: var(--cp-primary);">
+                        <i class="ri-briefcase-4-line fs-28"></i>
+                    </div>
+                    <h4 class="fw-bold mb-2">
+                        {{ ($search !== '' || $selectedType !== '' || $onlyOpen) ? 'No Matching Vacancies Found' : 'No Open Vacancies Right Now' }}
+                    </h4>
+                    <p class="text-muted mx-auto mb-4" style="max-width: 480px;">
+                        @if($search !== '' || $selectedType !== '' || $onlyOpen)
+                            Try clearing your search or filter selection to browse all posted opportunities.
+                        @else
+                            There are currently no posted vacancies. Create a free candidate profile so you are ready when new roles open.
+                        @endif
+                    </p>
+                    @if($search !== '' || $selectedType !== '' || $onlyOpen)
+                        <a href="{{ route('welcome') }}#findJob" class="btn btn-primary px-4 fw-semibold">Show All Posted Vacancies</a>
+                    @else
+                        <a href="{{ $portalUrl }}/career/register" class="btn btn-primary px-4 fw-semibold" target="_blank" rel="noopener">Create Candidate Profile</a>
+                    @endif
+                </div>
+            @endif
+        </div>
+    </section>
 
-                    {{-- <div class="col-lg-12">
-                        <div class="text-center mt-4">
-                            <a href="#!" class="btn btn-ghost-primary shadow-none">View More Jobs <i class="ri-arrow-right-line align-bottom"></i></a>
-                        </div>
-                    </div> --}}
+    <!-- How to Apply -->
+    <section class="cp-section bg-white border-top border-bottom" id="process">
+        <div class="container">
+            <div class="text-center mx-auto mb-5" style="max-width: 660px;">
+                <span class="text-uppercase fw-bold text-primary small">Simple Recruitment Flow</span>
+                <h2 class="cp-section-title mt-1 mb-2">How to Apply</h2>
+                <p class="text-muted mb-0">Whether you are applying as external staff, a SIWES intern, or a TAU work-study student, your application is tracked end-to-end on the university portal.</p>
+            </div>
+
+            <div class="row g-4">
+                <div class="col-lg-3 col-md-6">
+                    <div class="cp-step-card">
+                        <div class="cp-step-num">01</div>
+                        <h6 class="fw-bold mb-2">Access Your Portal</h6>
+                        <p class="text-muted small mb-0">Job &amp; SIWES applicants register on the Career Portal. TAU students sign in directly on the Student Portal.</p>
+                    </div>
+                </div>
+                <div class="col-lg-3 col-md-6">
+                    <div class="cp-step-card">
+                        <div class="cp-step-num">02</div>
+                        <h6 class="fw-bold mb-2">Complete Your Profile</h6>
+                        <p class="text-muted small mb-0">Fill in biodata, education, professional history, publications, and upload your CV (or meet the CGPA threshold for Work Study).</p>
+                    </div>
+                </div>
+                <div class="col-lg-3 col-md-6">
+                    <div class="cp-step-card">
+                        <div class="cp-step-num">03</div>
+                        <h6 class="fw-bold mb-2">Apply in One Click</h6>
+                        <p class="text-muted small mb-0">Click Apply on any open vacancy here to jump straight to that role inside the portal and submit your application.</p>
+                    </div>
+                </div>
+                <div class="col-lg-3 col-md-6">
+                    <div class="cp-step-card">
+                        <div class="cp-step-num">04</div>
+                        <h6 class="fw-bold mb-2">Track Updates</h6>
+                        <p class="text-muted small mb-0">Receive email updates for interviews, offers, and appointment letters directly from the HR recruitment team.</p>
+                    </div>
                 </div>
             </div>
-        </section>
+        </div>
+    </section>
 
-        <!-- start find jobs -->
-        <section class="section">
-            <div class="container">
+    <!-- CTA Banner -->
+    <section class="cp-section">
+        <div class="container">
+            <div class="cp-cta-banner">
                 <div class="row align-items-center gy-4">
-                    <div class="col-lg-6 order-2 order-lg-1">
-                        <div class="text-muted mt-5 mt-lg-0">
-                            <h5 class="fs-12 text-uppercase text-success">Exciting Opportunities Await</h5>
-                            <h1 class="mb-3 ff-secondary fw-semibold text-capitalize lh-base">Find Your Ideal <span class="text-primary">Job</span> or <span class="text-primary">Work Study</span> Position</h1>
-                            <p class="ff-secondary mb-2">Discover a diverse range of career opportunities and work study programs tailored to your goals. <b>Our platform connects you with top employers and valuable experience opportunities.</b> Whether you're looking for a full-time job or a work study position, we have the listings you need to advance your career.</p>
-                            <p class="mb-4 ff-secondary">Explore job vacancies and work study options that align with your skills and aspirations. Start your journey towards a fulfilling career or gain practical experience while studying.</p>
-        
-                            <div class="mt-4">
-                                <a href="#findJob" class="btn btn-primary">Browse All Opportunities <i class="ri-arrow-right-line align-middle ms-1"></i></a>
-                            </div>
-                        </div>
+                    <div class="col-lg-7">
+                        <h3 class="fw-bold mb-2">Ready to Join {{ config('career.school_name') }}?</h3>
+                        <p class="text-white-50 mb-0">Create your candidate profile on the official recruitment portal or sign in to the student work-study hub.</p>
                     </div>
-                    <!-- end col -->
-                    <div class="col-lg-4 col-sm-7 col-10 ms-lg-auto mx-auto order-1 order-lg-2">
-                        <div>
-                            
-                            <div class="card shadow-lg">
-                                <div class="card-body">
-                                    <a href="{{ env('APP_URL').'/jobVacancy/'.$jobVacancies[0]->slug}}"><img class="card-img-top img-fluid" src="{{ env('PORTAL_URL').'/'. $jobVacancies[0]->image }}" alt="{{ $jobVacancies[0]->title }}"></a>
-                                    <a href="{{ env('APP_URL').'/jobVacancy/'.$jobVacancies[0]->slug}}">
-                                        <h5>{{ $jobVacancies[0]->title }}</h5>
-                                    </a>
-                                    <p class="text-muted">{{ $jobVacancies[0]->type }}</p>
-        
-        
-                                    <p class="text-muted">{!! \Str::limit(strip_tags($jobVacancies[0]->description), 250) !!}</p>
-        
-
-        
-                                    <div class="mt-4 hstack gap-2">
-                                        <a href="{{ $jobVacancies[0]->type == 'Work Study' ? env('PORTAL_URL').'/student' : env('PORTAL_URL').'/career' }}" class="btn btn-primary">
-                                            Apply
-                                        </a>
-                                        <a href="{{ env('APP_URL').'/jobVacancy/'.$jobVacancies[0]->slug}}" class="btn btn-soft-success w-100">More Details</a>
-                                    </div>
-                                </div>
-                            </div>
-                            
-                        </div>
-                    </div>
-                </div>
-                <!-- end row -->
-            </div>
-            <!-- end container -->
-        </section>
-               
-        <!-- end find jobs -->
-
-        <!-- start cta -->
-        <section class="py-5 bg-info position-relative">
-            <div class="bg-overlay bg-overlay-pattern opacity-50"></div>
-            <div class="container">
-                <div class="row align-items-center gy-4">
-                    <div class="col-sm">
-                        <div>
-                            <h4 class="text-white fw-semibold">Get New Jobs Notification!</h4>
-                            <p class="text-white text-opacity-75 mb-0">Subscribe & get all related jobs notification.</p>
-                        </div>
-                    </div>
-                    <!-- end col -->
-                    <div class="col-sm-auto">
-                        <a href="{{ env('PORTAL_URL').'/jobVacancy/register' }}" class="btn btn-danger" type="button">Subscribe Now <i class="ri-arrow-right-line align-bottom"></i></a>
-                    </div>
-                    <!-- end col -->
-                </div>
-                <!-- end row -->
-            </div>
-            <!-- end container -->
-        </section>
-        <!-- end cta -->
-
-        <!-- Start footer -->
-        <footer class="custom-footer bg-dark py-5 position-relative">
-            <div class="container">
-                <div class="row">
-                    <div class="col-lg-4 mt-4">
-                        <div>
-                            <div>
-                                <img src="{{ asset(env('APP_LOGO')) }}" alt="logo light" height="100">
-                            </div>
-                            <div class="mt-4">
-                                <p>{{ env('APP_NAME') }}</p>
-                                <p>{{ env('APP_DESCRIPTION') }}</p>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="col-lg-7 ms-lg-auto">
-                        <div class="row">
-                            <div class="col-sm-4 mt-4">
-                                <h5 class="text-white mb-0">Other Links</h5>
-                                <div class="text-muted mt-3">
-                                    <ul class="list-unstyled ff-secondary footer-list">
-                                        <li><a href="#hero">Home</a></li>
-                                        <li><a href="#process">Process</a></li>
-                                        <li><a href="#findJob">Find Job</a></li>
-                                        <li><a href="#">Timeline</a></li>
-                                    </ul>
-                                </div>
-                            </div>
-                            <div class="col-sm-4 mt-4">
-                                <h5 class="text-white mb-0">Other Links</h5>
-                                <div class="text-muted mt-3">
-                                    <ul class="list-unstyled ff-secondary footer-list">
-                                        <li><a href="{{ env('SCHOOL_URL') }}">University Website</a></li>
-                                        <li><a href="{{ env('PORTAL_URL') }}">University Portal</a></li>
-                                        <li><a href="{{ env('PORTAL_URL') }}">Chat</a></li>
-                                        <li><a href="#">Deals</a></li>
-                                    </ul>
-                                </div>
-                            </div>
-                            <div class="col-sm-4 mt-4">
-                                <h5 class="text-white mb-0">Support</h5>
-                                <div class="text-muted mt-3">
-                                    <ul class="list-unstyled ff-secondary footer-list">
-                                        <li><a href="#">FAQ</a></li>
-                                        <li><a href="#">Contact</a></li>
-                                    </ul>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                </div>
-
-                <div class="row text-center text-sm-start align-items-center mt-5">
-                    <div class="col-sm-6">
-
-                        <div>
-                            <p class="copy-rights mb-0">
-                                <script> document.write(new Date().getFullYear()) </script> © {{ env('APP_NAME') }}
-                            </p>
-                        </div>
-                    </div>
-                    <div class="col-sm-6">
-                        <div class="text-sm-end mt-3 mt-sm-0">
-                            <ul class="list-inline mb-0 footer-social-link">
-                                <li class="list-inline-item">
-                                    <a href="javascript: void(0);" class="avatar-xs d-block">
-                                        <div class="avatar-title rounded-circle">
-                                            <i class="ri-facebook-fill"></i>
-                                        </div>
-                                    </a>
-                                </li>
-                                <li class="list-inline-item">
-                                    <a href="javascript: void(0);" class="avatar-xs d-block">
-                                        <div class="avatar-title rounded-circle">
-                                            <i class="ri-github-fill"></i>
-                                        </div>
-                                    </a>
-                                </li>
-                                <li class="list-inline-item">
-                                    <a href="javascript: void(0);" class="avatar-xs d-block">
-                                        <div class="avatar-title rounded-circle">
-                                            <i class="ri-linkedin-fill"></i>
-                                        </div>
-                                    </a>
-                                </li>
-                                <li class="list-inline-item">
-                                    <a href="javascript: void(0);" class="avatar-xs d-block">
-                                        <div class="avatar-title rounded-circle">
-                                            <i class="ri-google-fill"></i>
-                                        </div>
-                                    </a>
-                                </li>
-                                <li class="list-inline-item">
-                                    <a href="javascript: void(0);" class="avatar-xs d-block">
-                                        <div class="avatar-title rounded-circle">
-                                            <i class="ri-dribbble-line"></i>
-                                        </div>
-                                    </a>
-                                </li>
-                            </ul>
-                        </div>
+                    <div class="col-lg-5 text-lg-end d-flex flex-wrap justify-content-lg-end gap-2">
+                        <a href="{{ $portalUrl }}/career/register" class="btn btn-light text-dark fw-semibold px-4" target="_blank" rel="noopener">
+                            Create Candidate Account
+                        </a>
+                        <a href="{{ $portalUrl }}/student/vacancies" class="btn btn-outline-light fw-semibold px-4" target="_blank" rel="noopener">
+                            Work Study Portal
+                        </a>
                     </div>
                 </div>
             </div>
-        </footer>
-        <!-- end footer -->
-
-        <!--start back-to-top-->
-        <button onclick="topFunction()" class="btn btn-danger btn-icon landing-back-top" id="back-to-top">
-            <i class="ri-arrow-up-line"></i>
-        </button>
-        <!--end back-to-top-->
-
-        @if(!empty($jobVacancies))
-            @foreach($jobVacancies as $jobVacancy)
-                <div class="modal fade" id="jobVacancyModal{{ $jobVacancy->id }}" tabindex="-1" aria-labelledby="jobVacancyModalLabel{{ $jobVacancy->id }}" aria-hidden="true">
-                    <div class="modal-dialog modal-lg">
-                        <div class="modal-content">
-                            <div class="modal-header">
-                                <h5 class="modal-title" id="jobVacancyModalLabel{{ $jobVacancy->id }}">{{ $jobVacancy->title }}</h5>
-                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                            </div>
-                            <div class="modal-body">
-                                <p><strong>Job Description:</strong></p>
-                                <p>{!! $jobVacancy->description !!}</p>
-                                
-                                <p><strong>Requirements:</strong></p>
-                                <p>{!! $jobVacancy->requirements !!}</p>
-
-                                <p><strong>Application Deadline:</strong> {{ date('F j, Y', strtotime($jobVacancy->application_deadline)) }}</p>
-                            </div>
-                            <div class="modal-footer">
-                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-                                <a href="{{ $jobVacancy->type == 'Work Study' ? env('PORTAL_URL').'/student' : env('PORTAL_URL').'/career' }}" class="btn btn-primary">
-                                    Apply for this Job
-                                </a>
-                            </div>
-                        </div>
-                    </div>
-                </div>  
-            @endforeach   
-        @endif
-    </div>
-    <!-- end layout wrapper -->
-
-    <!-- JAVASCRIPT -->
-    <script src="{{ asset('assets/libs/bootstrap/js/bootstrap.bundle.min.js') }}"></script>
-    <script src="{{ asset('assets/libs/simplebar/simplebar.min.js') }}"></script>
-    <script src="{{ asset('assets/libs/node-waves/waves.min.js') }}"></script>
-    <script src="{{ asset('assets/libs/feather-icons/feather.min.js') }}"></script>
-    <script src="{{ asset('assets/js/pages/plugins/lord-icon-2.1.0.js') }}"></script>
-    <script src="{{ asset('assets/js/plugins.js') }}"></script>
-
-    <!--Swiper slider js-->
-    <script src="{{ asset('assets/libs/swiper/swiper-bundle.min.js') }}"></script>
-    <!--job landing init -->
-    <script src="{{ asset('assets/js/pages/job-lading.init.js') }}"></script>
-</body>
-
-
-</html>
+        </div>
+    </section>
+@endsection

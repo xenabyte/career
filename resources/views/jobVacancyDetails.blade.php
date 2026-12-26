@@ -1,339 +1,269 @@
+@extends('layouts.app')
 
-<!doctype html>
-<html lang="en" data-layout="vertical" data-topbar="light" data-sidebar="dark" data-sidebar-size="lg" data-sidebar-image="none" data-preloader="disable">
+@section('title', $jobVacancy->title . ' | ' . config('app.name'))
+@section('meta_description', \Illuminate\Support\Str::limit(trim(strip_tags((string) $jobVacancy->description)), 200))
 
-<head>
+@push('styles')
+    @php
+        $employmentType = match ($jobVacancy->type) {
+            \App\Models\JobVacancy::TYPE_WORKSTUDY => 'PART_TIME',
+            \App\Models\JobVacancy::TYPE_JOB_SIWES => 'INTERN',
+            default => 'FULL_TIME',
+        };
+        $jobPostingSchema = array_filter([
+            '@context' => 'https://schema.org/',
+            '@type' => 'JobPosting',
+            'title' => $jobVacancy->title,
+            'description' => trim(strip_tags((string) $jobVacancy->description)),
+            'datePosted' => ($jobVacancy->created_at ?? now())->toDateString(),
+            'validThrough' => $jobVacancy->application_deadline?->endOfDay()->toIso8601String(),
+            'employmentType' => $employmentType,
+            'hiringOrganization' => [
+                '@type' => 'Organization',
+                'name' => config('career.school_name'),
+                'sameAs' => config('career.school_url'),
+                'logo' => config('career.logo'),
+            ],
+            'jobLocation' => [
+                '@type' => 'Place',
+                'address' => [
+                    '@type' => 'PostalAddress',
+                    'addressLocality' => 'Oko',
+                    'addressRegion' => 'Kwara State',
+                    'addressCountry' => 'NG',
+                ],
+            ],
+            'directApply' => true,
+        ], static fn ($value) => $value !== null && $value !== '');
+    @endphp
+    <script type="application/ld+json">{!! json_encode($jobPostingSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
+@endpush
 
-    <meta charset="utf-8" />
-    <title>{{ $jobVacancy->title }} | {{ env('APP_NAME') }}</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta content="{!! \Str::limit(strip_tags($jobVacancy->description), 250) !!}" name="description" />
-    <meta content="Oladipo Damilare(KoderiaNG)" name="author" />
-    <!-- App favicon -->
-    <link rel="shortcut icon" href="{{asset('favicon.png')}}">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+@section('content')
+    @php
+        $isOpen = $jobVacancy->isOpen();
+        $daysLeft = $jobVacancy->daysRemaining();
+        $fallbackImg = asset('assets/images/about.png');
+    @endphp
 
-
-    <!--Swiper slider css-->
-    <link href="{{ asset('assets/libs/swiper/swiper-bundle.min.css') }}" rel="stylesheet" type="text/css" />
-
-    <!-- Layout config Js -->
-    <script src="{{ asset('assets/js/layout.js') }}"></script>
-    <!-- Bootstrap Css -->
-    <link href="{{ asset('assets/css/bootstrap.min.css') }}" rel="stylesheet" type="text/css" />
-    <!-- Icons Css -->
-    <link href="{{ asset('assets/css/icons.min.css') }}" rel="stylesheet" type="text/css" />
-    <!-- App Css-->
-    <link href="{{ asset('assets/css/app.min.css') }}" rel="stylesheet" type="text/css" />
-    <!-- custom Css-->
-    <link href="{{ asset('assets/css/custom.min.css') }}" rel="stylesheet" type="text/css" />
-    <style>
-        .nft-hero {
-            background-image: url({{ env('PORTAL_URL').'/'. $jobVacancy->image }});
-            background-size: cover;
-            background-position: bottom;
-            padding: 222px 0 150px 0
-        }
-
-        .nft-hero .bg-overlay {
-            background-color: #05175f;
-            opacity: .85
-        }
-    </style>
-
-</head>
-
-<body data-bs-spy="scroll" data-bs-target="#navbar-example">
-
-        <!-- Begin page -->
-        <div class="layout-wrapper landing">
-        <!-- Begin page -->
-        <nav class="navbar navbar-expand-lg bg-primary navbar-landing fixed-top job-navbar" id="navbar">
-            <div class="container-fluid custom-container">
-                <a class="navbar-brand" href="{{ env('APP_URL') }}"">
-                    <a class="navbar-brand" href="{{ env('APP_URL') }}">
-                        <img src="{{ asset(env('APP_LOGO')) }}" class="card-logo card-logo-dark" alt="logo dark" height="50">
-                        <img src="{{ asset(env('APP_LOGO')) }}" class="card-logo card-logo-light" alt="logo light" height="50">
-                    </a>
-                </a>
-                <button class="navbar-toggler py-0 fs-20 text-body" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
-                    <i class="mdi mdi-menu"></i>
-                </button>
-
-                <div class="collapse navbar-collapse" id="navbarSupportedContent">
-                    <ul class="navbar-nav mx-auto mt-2 mt-lg-0" id="navbar-example">
-                        <li class="nav-item">
-                            <a class="nav-link text-light fs-14 active" href="{{ url('/') }}#hero">Home</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-light fs-14" href="{{ url('/') }}#process">Process</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-light fs-14" href="{{ url('/') }}#findJob">Find Jobs</a>
-                        </li>
-                        </li>
-                    </ul>
-
-                    <div class="">
-                        <a href="{{ env('PORTAL_URL').'/career' }}" class="btn btn-info">Register as Job seekers</a>
-                        <a href="{{ env('PORTAL_URL').'/student' }}" class="btn btn-success">Register for Work study</a>
-                    </div>
-                </div>
-
-            </div>
-        </nav>
-        <!-- end navbar -->
-        <div class="bg-overlay bg-overlay-pattern"></div>
-
-        <!-- start hero section -->
-        <section class="section nft-hero" id="hero">
-            <div class="bg-overlay"></div>
-            <div class="container">
-                <div class="row justify-content-center">
-                    <div class="col-lg-8 col-sm-10">
-                        <div class="text-center">
-                            <h1 class="display-6 fw-medium mb-4 lh-base text-white"> {{ $jobVacancy->title }}</h1>
-                            <p class="lead text-white-50 lh-base mb-4 pb-2">{!! \Str::limit(strip_tags($jobVacancy->description), 250) !!}</p>
-
-                            <div class="hstack gap-2 justify-content-center">
-                                <a href="{{ $jobVacancy->type == 'Work Study' ? env('PORTAL_URL').'/student' : env('PORTAL_URL').'/career' }}" class="btn btn-primary">Apply Now <i class="ri-arrow-right-line align-middle ms-1"></i></a>
-                            </div>
-                        </div>
-                    </div><!--end col-->
-                </div><!-- end row -->
-            </div><!-- end container -->
-        </section><!-- end hero section -->
-
-        <!-- start wallet -->
-        <section class="section" id="wallet">
-            <div class="container">
-                <div class="row justify-content-center">
-                    <div class="col-lg-8">
-                        <div class="text-center mb-5">
-                            <h2 class="mb-3 fw-semibold lh-base">Job Details</h2>
-                            <p class="text-muted">Key Responsibilities, Requirements & How to Apply </p>
-                        </div>
-                    </div><!-- end col -->
-                </div><!-- end row -->
-
-                <div class="row g-1">
-                    <p><strong>Job Description:</strong></p>
-                    <p>{!! $jobVacancy->description !!}</p>
-
-                    <p><strong>Requirements:</strong></p>
-                    <p>{!! $jobVacancy->requirements !!}</p>
-
-                    <p><strong>Application Deadline:</strong> {{ date('F j, Y', strtotime($jobVacancy->application_deadline)) }}</p>
-                </div><!-- end row -->
-            </div><!-- end container -->
-        </section><!-- end wallet -->
-
-        <!-- start marketplace -->
-        <section class="section bg-light" id="marketplace">
-            <div class="container">
-                <div class="row justify-content-center">
-                    <div class="col-lg-8">
-                        <div class="text-center mb-5">
-                            <h2 class="mb-3 fw-semibold lh-base">Explore Job Vacancies</h2>
-                            <p class="text-muted mb-4">Browse through available job opportunities and find the perfect role that matches your skills and interests.</p>
-                        </div>
-                    </div><!-- end col -->
-                </div><!-- end row -->
-
-                <div class="row">
-                    @foreach($jobVacancies as $singleJobVacancy)
-                    <div class="col-lg-4 mb-3">
-                        <div class="card same-height shadow-lg">
-                            <img class="card-img-top img-fluid" src="{{ env('PORTAL_URL').'/'. $singleJobVacancy->image }}" alt="{{ $singleJobVacancy->title }}">
-                            <div class="card-body same-height-body">
-                                <a href="{{ env('APP_URL').'/jobVacancy/'.$singleJobVacancy->slug}}"><h4 class="card-title mb-2">{{ $singleJobVacancy->title }}</h4></a>
-                                <ul class="list-inline text-muted mb-3">
-                                    <li class="list-inline-item">
-                                        <i class="ri-building-line align-bottom me-1"></i> {{ $singleJobVacancy->type }}
-                                    </li>
-                                </ul>
-                                <p class="card-text">{!! \Str::limit(strip_tags($singleJobVacancy->description), 250) !!}</p>
-                                
-                                <hr>
-                                <div class="text-end">
-                                    <a href="{{ env('APP_URL').'/jobVacancy/'.$singleJobVacancy->slug}}" class="btn btn-primary">Job Details</a>
-                                    <button type="button" class="btn bg-primary btn-ghost-light btn-icon custom-toggle" data-bs-toggle="modal" data-bs-target="#jobVacancyModal{{ $singleJobVacancy->id }}">
-                                        <span class="icon-on"><i class="ri-eye-line"></i></span>
-                                        <span class="icon-off"><i class="ri-eye-off-line"></i></span>
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                    </div> 
-                    @endforeach
-                </div>
-            </div><!-- end container -->
-        </section>
-        <!-- end marketplace -->
-
-        <!-- Start footer -->
-        <footer class="custom-footer bg-dark py-5 position-relative">
+    <!-- Detail Hero -->
+    <section class="cp-detail-hero">
         <div class="container">
-            <div class="row">
-                <div class="col-lg-4 mt-4">
-                    <div>
-                        <div>
-                            <img src="{{ asset(env('APP_LOGO')) }}" alt="logo light" height="100">
-                        </div>
-                        <div class="mt-4">
-                            <p>{{ env('APP_NAME') }}</p>
-                            <p>{{ env('APP_DESCRIPTION') }}</p>
-                        </div>
+            <nav aria-label="Breadcrumb" class="mb-3">
+                <ol class="breadcrumb mb-0 small">
+                    <li class="breadcrumb-item"><a href="{{ route('welcome') }}" class="text-white-50 text-decoration-none">Home</a></li>
+                    <li class="breadcrumb-item"><a href="{{ route('welcome') }}#findJob" class="text-white-50 text-decoration-none">Vacancies</a></li>
+                    <li class="breadcrumb-item active text-white" aria-current="page">{{ \Illuminate\Support\Str::limit($jobVacancy->title, 48) }}</li>
+                </ol>
+            </nav>
+
+            <div class="row align-items-center gy-4">
+                <div class="col-lg-8">
+                    <div class="d-flex flex-wrap gap-2 mb-3">
+                        <span class="badge bg-white text-dark px-3 py-2">{{ $jobVacancy->type }}</span>
+                        @if($isOpen)
+                            <span class="badge bg-success px-3 py-2">Open for Applications</span>
+                        @else
+                            <span class="badge bg-danger px-3 py-2">Applications Closed</span>
+                        @endif
+                        @if($jobVacancy->application_deadline)
+                            <span class="badge bg-white bg-opacity-10 text-white px-3 py-2">
+                                <i class="ri-calendar-event-line align-middle me-1"></i>
+                                Deadline: {{ $jobVacancy->application_deadline->format('F j, Y') }}
+                            </span>
+                        @endif
+                    </div>
+
+                    <h1 class="display-6 fw-bold mb-3 lh-sm">{{ $jobVacancy->title }}</h1>
+                    <p class="text-white-50 mb-4" style="max-width: 640px;">
+                        {{ config('career.school_name') }}
+                    </p>
+
+                    <div class="d-flex flex-wrap gap-2">
+                        @if($isOpen)
+                            <a href="{{ $jobVacancy->applyUrl() }}" class="btn btn-primary px-4 fw-semibold" target="_blank" rel="noopener">
+                                Apply Now <i class="ri-external-link-line align-middle ms-1"></i>
+                            </a>
+                        @else
+                            <button type="button" class="btn btn-secondary px-4" disabled>Applications Closed</button>
+                        @endif
+                        <button type="button" class="btn btn-outline-light px-3" onclick="copyVacancyLink('{{ route('jobVacancy', $jobVacancy->slug) }}')">
+                            <i class="ri-share-line align-middle me-1"></i> Share Link
+                        </button>
                     </div>
                 </div>
 
-                <div class="col-lg-7 ms-lg-auto">
-                    <div class="row">
-                        <div class="col-sm-4 mt-4">
-                            <h5 class="text-white mb-0">Other Links</h5>
-                            <div class="text-muted mt-3">
-                                <ul class="list-unstyled ff-secondary footer-list">
-                                    <li><a href="#hero">Home</a></li>
-                                    <li><a href="#process">Process</a></li>
-                                    <li><a href="#findJob">Find Job</a></li>
-                                    <li><a href="#">Timeline</a></li>
-                                </ul>
-                            </div>
-                        </div>
-                        <div class="col-sm-4 mt-4">
-                            <h5 class="text-white mb-0">Other Links</h5>
-                            <div class="text-muted mt-3">
-                                <ul class="list-unstyled ff-secondary footer-list">
-                                    <li><a href="{{ env('SCHOOL_URL') }}">University Website</a></li>
-                                    <li><a href="{{ env('PORTAL_URL') }}">University Portal</a></li>
-                                    <li><a href="{{ env('PORTAL_URL') }}">Chat</a></li>
-                                    <li><a href="#">Deals</a></li>
-                                </ul>
-                            </div>
-                        </div>
-                        <div class="col-sm-4 mt-4">
-                            <h5 class="text-white mb-0">Support</h5>
-                            <div class="text-muted mt-3">
-                                <ul class="list-unstyled ff-secondary footer-list">
-                                    <li><a href="#">FAQ</a></li>
-                                    <li><a href="#">Contact</a></li>
-                                </ul>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-            </div>
-
-            <div class="row text-center text-sm-start align-items-center mt-5">
-                <div class="col-sm-6">
-
-                    <div>
-                        <p class="copy-rights mb-0">
-                            <script> document.write(new Date().getFullYear()) </script> © {{ env('APP_NAME') }}
-                        </p>
-                    </div>
-                </div>
-                <div class="col-sm-6">
-                    <div class="text-sm-end mt-3 mt-sm-0">
-                        <ul class="list-inline mb-0 footer-social-link">
-                            <li class="list-inline-item">
-                                <a href="javascript: void(0);" class="avatar-xs d-block">
-                                    <div class="avatar-title rounded-circle">
-                                        <i class="ri-facebook-fill"></i>
-                                    </div>
-                                </a>
-                            </li>
-                            <li class="list-inline-item">
-                                <a href="javascript: void(0);" class="avatar-xs d-block">
-                                    <div class="avatar-title rounded-circle">
-                                        <i class="ri-github-fill"></i>
-                                    </div>
-                                </a>
-                            </li>
-                            <li class="list-inline-item">
-                                <a href="javascript: void(0);" class="avatar-xs d-block">
-                                    <div class="avatar-title rounded-circle">
-                                        <i class="ri-linkedin-fill"></i>
-                                    </div>
-                                </a>
-                            </li>
-                            <li class="list-inline-item">
-                                <a href="javascript: void(0);" class="avatar-xs d-block">
-                                    <div class="avatar-title rounded-circle">
-                                        <i class="ri-google-fill"></i>
-                                    </div>
-                                </a>
-                            </li>
-                            <li class="list-inline-item">
-                                <a href="javascript: void(0);" class="avatar-xs d-block">
-                                    <div class="avatar-title rounded-circle">
-                                        <i class="ri-dribbble-line"></i>
-                                    </div>
-                                </a>
-                            </li>
-                        </ul>
+                <div class="col-lg-4 d-none d-lg-block">
+                    <div class="rounded-4 overflow-hidden shadow-lg border border-white border-opacity-10" style="aspect-ratio: 16/10; background: rgba(255,255,255,0.06);">
+                        <img
+                            src="{{ $jobVacancy->flyerUrl() }}"
+                            alt="{{ $jobVacancy->title }}"
+                            class="w-100 h-100"
+                            style="object-fit: cover;"
+                            onerror="this.onerror=null;this.src='{{ $fallbackImg }}';"
+                        >
                     </div>
                 </div>
             </div>
         </div>
-        </footer>
-        <!-- end footer -->
+    </section>
 
-        <!--start back-to-top-->
-        <button onclick="topFunction()" class="btn btn-danger btn-icon landing-back-top" id="back-to-top">
-            <i class="ri-arrow-up-line"></i>
-        </button>
-        <!--end back-to-top-->
+    <!-- Main Details -->
+    <section class="cp-section pb-5" id="details">
+        <div class="container">
+            @if(!$isOpen)
+                <div class="alert alert-warning border-0 shadow-sm d-flex align-items-start gap-3 mb-4 rounded-3" role="alert">
+                    <i class="ri-error-warning-line fs-22 text-warning mt-1"></i>
+                    <div>
+                        <strong class="d-block">This vacancy is no longer accepting applications.</strong>
+                        <span class="small">
+                            @if($jobVacancy->isExpired() && $jobVacancy->application_deadline)
+                                The application deadline ({{ $jobVacancy->application_deadline->format('F j, Y') }}) has passed.
+                            @else
+                                This listing has been closed by HR.
+                            @endif
+                        </span>
+                    </div>
+                </div>
+            @endif
 
-
-        @if(!empty($jobVacancies))
-            @foreach($jobVacancies as $singleJobVacancy)
-                <div class="modal fade" id="jobVacancyModal{{ $singleJobVacancy->id }}" tabindex="-1" aria-labelledby="jobVacancyModalLabel{{ $singleJobVacancy->id }}" aria-hidden="true">
-                    <div class="modal-dialog modal-lg">
-                        <div class="modal-content">
-                            <div class="modal-header">
-                                <h5 class="modal-title" id="jobVacancyModalLabel{{ $singleJobVacancy->id }}">{{ $singleJobVacancy->title }}</h5>
-                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                            </div>
-                            <div class="modal-body">
-                                <p><strong>Job Description:</strong></p>
-                                <p>{!! $singleJobVacancy->description !!}</p>
-                                
-                                <p><strong>Requirements:</strong></p>
-                                <p>{!! $singleJobVacancy->requirements !!}</p>
-
-                                <p><strong>Application Deadline:</strong> {{ date('F j, Y', strtotime($singleJobVacancy->application_deadline)) }}</p>
-                            </div>
-                            <div class="modal-footer">
-                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-                                <a href="{{ $singleJobVacancy->type == 'Work Study' ? env('PORTAL_URL').'/student' : env('PORTAL_URL').'/career' }}" class="btn btn-primary">
-                                    Apply for this Job
-                                </a>
-                            </div>
+            <div class="row g-4">
+                <div class="col-lg-8">
+                    <div class="cp-detail-card p-4 p-md-5 mb-4">
+                        <h4 class="fw-bold mb-3 d-flex align-items-center gap-2">
+                            <i class="ri-file-text-line text-primary"></i> Job Description
+                        </h4>
+                        <div class="cp-rich-text">
+                            {!! \App\Support\SafeProfileHtml::sanitize($jobVacancy->description) !!}
                         </div>
                     </div>
-                </div>  
-            @endforeach   
-        @endif
 
+                    <div class="cp-detail-card p-4 p-md-5">
+                        <h4 class="fw-bold mb-3 d-flex align-items-center gap-2">
+                            <i class="ri-checkbox-multiple-line text-success"></i> Requirements &amp; Qualifications
+                        </h4>
+                        <div class="cp-rich-text">
+                            {!! \App\Support\SafeProfileHtml::sanitize($jobVacancy->requirements) !!}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-4">
+                    <aside class="cp-detail-card p-4 sticky-top" style="top: 88px; z-index: 1;">
+                        <h5 class="fw-bold mb-3 pb-3 border-bottom">Vacancy Summary</h5>
+
+                        <ul class="list-unstyled d-grid gap-3 mb-4 small">
+                            <li class="d-flex justify-content-between align-items-center">
+                                <span class="text-muted">Category</span>
+                                <span class="badge {{ $jobVacancy->typeBadgeClass() }}">{{ $jobVacancy->type }}</span>
+                            </li>
+                            <li class="d-flex justify-content-between align-items-center">
+                                <span class="text-muted">Status</span>
+                                <span class="badge {{ $isOpen ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger' }}">
+                                    {{ $isOpen ? 'Open' : 'Closed' }}
+                                </span>
+                            </li>
+                            @if($jobVacancy->application_deadline)
+                                <li class="d-flex justify-content-between align-items-center">
+                                    <span class="text-muted">Deadline</span>
+                                    <span class="fw-semibold">{{ $jobVacancy->application_deadline->format('F j, Y') }}</span>
+                                </li>
+                                @if($isOpen && $daysLeft !== null)
+                                    <li class="d-flex justify-content-between align-items-center">
+                                        <span class="text-muted">Time Left</span>
+                                        <span class="fw-semibold {{ $daysLeft <= 3 ? 'text-danger' : 'text-success' }}">
+                                            {{ $daysLeft === 0 ? 'Closes today' : $daysLeft . ' ' . \Illuminate\Support\Str::plural('day', $daysLeft) }}
+                                        </span>
+                                    </li>
+                                @endif
+                            @endif
+                            @if($jobVacancy->type === \App\Models\JobVacancy::TYPE_WORKSTUDY && !empty($jobVacancy->cgpa))
+                                <li class="d-flex justify-content-between align-items-center">
+                                    <span class="text-muted">Minimum CGPA</span>
+                                    <span class="fw-semibold">{{ $jobVacancy->cgpa }}</span>
+                                </li>
+                            @endif
+                            @if($jobVacancy->jobLevel)
+                                <li class="d-flex justify-content-between align-items-center">
+                                    <span class="text-muted">Compensation</span>
+                                    <span class="fw-semibold text-success">{{ $jobVacancy->jobLevel->name }} ({{ $jobVacancy->formattedHourlyRate() }})</span>
+                                </li>
+                            @endif
+                            <li class="d-flex justify-content-between align-items-center">
+                                <span class="text-muted">Applicants</span>
+                                <span class="fw-semibold">{{ $jobVacancy->applications_count ?? 0 }}</span>
+                            </li>
+                        </ul>
+
+                        <div class="d-grid gap-2">
+                            @if($isOpen)
+                                <a href="{{ $jobVacancy->applyUrl() }}" class="btn btn-primary fw-semibold" target="_blank" rel="noopener">
+                                    Apply on Portal <i class="ri-external-link-line align-middle ms-1"></i>
+                                </a>
+                                <p class="text-muted text-center small mb-1">
+                                    @if($jobVacancy->type === \App\Models\JobVacancy::TYPE_WORKSTUDY)
+                                        Current TAU students apply via the Student Portal.
+                                    @else
+                                        Complete your Career Portal profile and upload your CV to apply.
+                                    @endif
+                                </p>
+                            @else
+                                <button type="button" class="btn btn-secondary" disabled>Applications Closed</button>
+                            @endif
+
+                            <button type="button" class="btn btn-light fw-semibold" onclick="copyVacancyLink('{{ route('jobVacancy', $jobVacancy->slug) }}')">
+                                <i class="ri-file-copy-line align-middle me-1"></i> Copy Vacancy Link
+                            </button>
+                            <a href="{{ route('welcome') }}#findJob" class="btn btn-outline-secondary btn-sm">
+                                <i class="ri-arrow-left-line align-middle me-1"></i> Back to All Vacancies
+                            </a>
+                        </div>
+                    </aside>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    @if($jobVacancies->isNotEmpty())
+        <section class="cp-section bg-white border-top">
+            <div class="container">
+                <div class="d-flex justify-content-between align-items-end mb-4 flex-wrap gap-2">
+                    <div>
+                        <span class="text-uppercase fw-bold text-primary small">Keep Exploring</span>
+                        <h3 class="cp-section-title mb-0 mt-1">Other Opportunities</h3>
+                    </div>
+                    <a href="{{ route('welcome') }}#findJob" class="btn btn-outline-primary btn-sm fw-semibold">
+                        View All <i class="ri-arrow-right-line align-middle ms-1"></i>
+                    </a>
+                </div>
+
+                <div class="row g-4">
+                    @foreach($jobVacancies as $singleJobVacancy)
+                        @include('partials.vacancy-card', ['vacancy' => $singleJobVacancy])
+                    @endforeach
+                </div>
+            </div>
+        </section>
+    @endif
+@endsection
+
+@section('extra_elements')
+    <!-- Mobile Sticky Apply Bar -->
+    <div class="cp-mobile-apply-bar d-lg-none">
+        <div class="d-flex align-items-center justify-content-between gap-2">
+            <div class="text-truncate">
+                <div class="fw-bold small text-truncate">{{ $jobVacancy->title }}</div>
+                <div class="text-muted" style="font-size: 0.72rem;">
+                    {{ $isOpen ? 'Open for applications' : 'Applications closed' }}
+                </div>
+            </div>
+            @if($isOpen)
+                <a href="{{ $jobVacancy->applyUrl() }}" class="btn btn-primary btn-sm px-3 fw-semibold flex-shrink-0" target="_blank" rel="noopener">
+                    Apply Now
+                </a>
+            @else
+                <button type="button" class="btn btn-secondary btn-sm px-3 flex-shrink-0" disabled>Closed</button>
+            @endif
+        </div>
     </div>
-    <!-- end layout wrapper -->
-
-
-    <!-- JAVASCRIPT -->
-    <script src="{{ asset('assets/libs/bootstrap/js/bootstrap.bundle.min.js') }}"></script>
-    <script src="{{ asset('assets/libs/simplebar/simplebar.min.js') }}"></script>
-    <script src="{{ asset('assets/libs/node-waves/waves.min.js') }}"></script>
-    <script src="{{ asset('assets/libs/feather-icons/feather.min.js') }}"></script>
-    <script src="{{ asset('assets/js/pages/plugins/lord-icon-2.1.0.js') }}"></script>
-    <script src="{{ asset('assets/js/plugins.js') }}"></script>
-
-    <!--Swiper slider js-->
-    <script src="{{ asset('assets/libs/swiper/swiper-bundle.min.js') }}"></script>
-    <!--job landing init -->
-    <script src="{{ asset('assets/js/pages/job-lading.init.js') }}"></script>
-</body>
-
-</html>
+@endsection
